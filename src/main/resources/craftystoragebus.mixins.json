@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.blumonium.craftystoragebus.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "CraftingCalculationMixin",
+    "GridMixin",
+    "MEStorageMenuMixin",
+    "PathingServiceMixin",
+    "TickHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "schema.json",
+  "includes": ["storage_bus.json"],
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "item.craftystoragebus.crafty_storage_bus"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    }
+  },
+  "widgets": {
+    "openCraftables": {
+      "left": 132,
+      "top": 0
+    }
+  }
+}

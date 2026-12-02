@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "ae2:storage_bus" },
+    { "item": "ae2:level_emitter" },
+    { "item": "ae2:crafting_card" }
+  ],
+  "result": {
+    "item": "craftystoragebus:crafty_storage_bus"
+  }
+}

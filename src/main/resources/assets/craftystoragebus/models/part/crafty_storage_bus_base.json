@@ -1,0 +1,9 @@
+{
+  "parent": "ae2:part/storage_bus_base",
+  "textures": {
+    "front": "craftystoragebus:part/crafty_storage_bus",
+    "back": "craftystoragebus:part/crafty_storage_bus_back",
+    "sides": "ae2:part/storage_bus_sides",
+    "particle": "craftystoragebus:part/crafty_storage_bus_back"
+  }
+}

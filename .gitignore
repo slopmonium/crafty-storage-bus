@@ -1,0 +1,18 @@
+# Gradle / ForgeGradle
+.gradle/
+build/
+out/
+run/
+run-screenshots/
+dist/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/

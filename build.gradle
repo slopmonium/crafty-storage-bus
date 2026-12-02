@@ -1,0 +1,158 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Minecraft 1.20.1 runs on Java 17 (ForgeGradle also needs a JDK 17 installed for its own tooling).
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// In-game tests live in their own source set so they are not shipped in the release jar.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    // Dev-only (see the file header). Our own mod needs no access transformer.
+    accessTransformer = file('gradle/dev/ae2_accesstransformer.cfg')
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            // AE2 ships mixins; remap their SRG refmaps to the official names used in dev.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            // Our own (optional) mixins into AE2, for the profiler's network-overhead section.
+            args '-mixin.config=craftystoragebus.mixins.json'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" {
+                    source sourceSets.gametest
+                }
+            }
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        // Dev-only: creates a demo world and captures the README screenshots into run-screenshots/screenshots/.
+        screenshotClient {
+            parent runs.client
+            workingDirectory project.file('run-screenshots')
+            property 'craftystoragebus.screenshots', (project.findProperty('screenshots') ?: 'true').toString()
+            args '--width', '1600', '--height', '900'
+        }
+
+        // ./gradlew runGameTestServer -- boots a headless server, runs the GameTests in src/gametest and exits.
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            // Optional benchmark groups to run: all (default), none, or e.g. -Pbenchmarks=systems
+            property 'craftystoragebus.benchmarks', (project.findProperty('benchmarks') ?: 'all').toString()
+            mods {
+                "${mod_id}" {
+                    source sourceSets.gametest
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = 'ModMaven (AE2)'
+        url = 'https://modmaven.dev/'
+        content {
+            includeGroup 'appeng'
+        }
+    }
+    mavenCentral() // GuideME (required by AE2 at runtime)
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    implementation fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+    runtimeOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
+
+    // Storage mods used only by the tests/benchmarks (building controllers from code). The mod itself never references
+    // them: integration is detected by block entity namespace.
+    gametestCompileOnly fg.deobf("maven.modrinth:sophisticated-core:${sophisticated_core_version}")
+    gametestCompileOnly fg.deobf("maven.modrinth:functional-storage:${functional_storage_version}")
+    gametestCompileOnly fg.deobf("maven.modrinth:titanium:${titanium_version}")
+
+    // Dev/test runtime only (never shipped, never required). Leave them out with -PnoCompatMods to check that the
+    // mod and its tests work without them.
+    if (!project.hasProperty('noCompatMods')) {
+        runtimeOnly fg.deobf("maven.modrinth:sophisticated-core:${sophisticated_core_version}")
+        runtimeOnly fg.deobf("maven.modrinth:sophisticated-storage:${sophisticated_storage_version}")
+        runtimeOnly fg.deobf("maven.modrinth:titanium:${titanium_version}")
+        runtimeOnly fg.deobf("maven.modrinth:functional-storage:${functional_storage_version}")
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version, forge_version_range: forge_version_range,
+            loader_version_range   : loader_version_range,
+            ae2_version_range      : ae2_version_range,
+            mod_id                 : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors            : mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'MixinConfigs'            : 'craftystoragebus.mixins.json',
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
