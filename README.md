@@ -199,9 +199,11 @@ Requires a **JDK 17** (ForgeGradle's tooling insists on it).
 `.github/workflows/build.yml` runs on every push and pull request:
 
 - **Build jar**: `./gradlew build`; the jar is uploaded as the `craftystoragebus-jar` artifact on the run's page.
-- **GameTests**: the in-game tests (benchmarks skipped), once with the storage mods and once without them
-  (`-PnoCompatMods`). The server log is uploaded as an artifact.
-- **Release**: pushing a tag such as `v1.0.0` also creates a GitHub release with the jar attached, once both jobs pass.
+- **Release**: pushing a tag such as `v1.0.0` also creates a GitHub release with the jar attached, once the build passes.
+
+`.github/workflows/gametests.yml` runs the in-game tests (benchmarks skipped), once with the storage mods and once
+without them (`-PnoCompatMods`). It is on standby: it only runs when started by hand from the Actions tab
+(GameTests → Run workflow). To run it on every push as well, add `push` / `pull_request` triggers to its `on:` block.
 
 ### In-game tests
 
