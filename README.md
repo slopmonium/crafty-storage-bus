@@ -177,7 +177,7 @@ Shapeless: **ME Storage Bus + Level Emitter + Crafting Card**.
 
 ## Install
 
-Put `craftystoragebus-1.0.0.jar` in your `mods` folder next to:
+Put `craftystoragebus-1.0.1.jar` in your `mods` folder next to:
 
 - Minecraft Forge 1.20.1 (47.1.3 or newer)
 - Applied Energistics 2 15.4.x for Forge 1.20.1 (and its dependency GuideME)
@@ -189,7 +189,7 @@ It is needed on both the server and the client.
 Requires a **JDK 17** (ForgeGradle's tooling insists on it).
 
 ```sh
-./gradlew build                 # -> build/libs/craftystoragebus-1.0.0.jar
+./gradlew build                 # -> build/libs/craftystoragebus-1.0.1.jar
 ./gradlew runGameTestServer     # headless server running the in-game tests (src/gametest)
 ./gradlew runClient             # dev client with AE2 loaded
 ```
