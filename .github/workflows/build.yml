@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -12,49 +12,72 @@ permissions:
 
 jobs:
   build:
-    name: Build jar
+    name: Build mod jar
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      # Also validates the Gradle wrapper jar checksum.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Determine version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            version="${REF_NAME#v}"
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'; then
+              echo "::error::Tag '$REF_NAME' is not a version tag like v1.2.3"
+              exit 1
+            fi
+          else
+            version="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2)"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building version $version"
 
       - name: Build
-        run: ./gradlew build --stacktrace
+        env:
+          MOD_VERSION: ${{ steps.version.outputs.version }}
+        run: ./gradlew build -Pmod_version="$MOD_VERSION" --no-daemon
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: craftystoragebus-jar
+          name: craftystoragebus-${{ steps.version.outputs.version }}
           path: build/libs/*.jar
           if-no-files-found: error
 
   release:
-    name: Attach jar to release
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Publish GitHub release
     needs: build
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download jar
+        uses: actions/download-artifact@v4
         with:
-          name: craftystoragebus-jar
+          name: craftystoragebus-${{ needs.build.outputs.version }}
           path: dist
 
-      # Works whether the tag was pushed from git (creates the release) or the release was made on GitHub's
-      # "Draft a new release" page (attaches the jar to it).
-      - name: Create release or attach jar
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.jar --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" dist/*.jar --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
-          fi
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Crafty Storage Bus ${{ needs.build.outputs.version }}
+          files: dist/*.jar
+          generate_release_notes: true
+          fail_on_unmatched_files: true

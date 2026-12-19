@@ -194,12 +194,22 @@ Requires a **JDK 17** (ForgeGradle's tooling insists on it).
 ./gradlew runClient             # dev client with AE2 loaded
 ```
 
-### Continuous integration
+### Continuous builds and releases
 
-`.github/workflows/build.yml` runs on every push and pull request:
+`.github/workflows/build.yml` builds the jar on every push to `main`, on pull requests, and on manual
+runs, and uploads it as a workflow artifact.
 
-- **Build jar**: `./gradlew build`; the jar is uploaded as the `craftystoragebus-jar` artifact on the run's page.
-- **Release**: pushing a tag such as `v1.0.0` also creates a GitHub release with the jar attached, once the build passes.
+To publish a release, push a version tag:
+
+```
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+The workflow builds with the tag's version (`v1.2.3` builds `craftystoragebus-1.2.3.jar`, overriding
+`mod_version` in `gradle.properties`) and creates a GitHub Release with the jar attached and
+generated release notes. A release drafted on GitHub's "Draft a new release" page with a new `v*` tag works
+the same way: the jar is attached to it.
 
 `.github/workflows/gametests.yml` runs the in-game tests (benchmarks skipped), once with the storage mods and once
 without them (`-PnoCompatMods`). It is on standby: it only runs when started by hand from the Actions tab
